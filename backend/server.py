@@ -532,17 +532,26 @@ async def close_position_manually(position_id: str):
 async def health_check():
     """Health check endpoint"""
     try:
-        # Check Solana connection
-        health = await solana_client.get_health()
+        # Check Solana connection with a simple balance call
+        try:
+            # Use a well-known address for health check
+            test_pubkey = Pubkey.from_string("11111111111111111111111111111112")  # System program
+            await solana_client.get_balance(test_pubkey)
+            solana_ok = True
+        except:
+            solana_ok = False
         
         # Check Jupiter API
-        async with aiohttp.ClientSession() as session:
-            async with session.get(f"{JUPITER_API_URL}/quote?inputMint=So11111111111111111111111111111111111111112&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=1000000000&slippageBps=50") as response:
-                jupiter_ok = response.status == 200
+        try:
+            async with aiohttp.ClientSession() as session:
+                async with session.get(f"{JUPITER_API_URL}/quote?inputMint=So11111111111111111111111111111111111111112&outputMint=EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&amount=1000000000&slippageBps=50") as response:
+                    jupiter_ok = response.status == 200
+        except:
+            jupiter_ok = False
         
         return {
             "status": "healthy",
-            "solana_rpc": str(health),
+            "solana_rpc": solana_ok,
             "jupiter_api": jupiter_ok,
             "ai_service": EMERGENT_LLM_KEY is not None,
             "price_monitoring": price_monitoring_active,
