@@ -150,10 +150,10 @@ const TokenDiscovery = ({ walletAddress, walletBalance, onTokenSelected }) => {
   };
 
   return (
-    <div className=\"space-y-6\">
-      <div className=\"text-center\">
-        <h2 className=\"text-2xl font-bold text-white mb-2\">AI Token Discovery</h2>
-        <p className=\"text-slate-400\">
+    <div className="space-y-6">
+      <div className="text-center">
+        <h2 className="text-2xl font-bold text-white mb-2">AI Token Discovery</h2>
+        <p className="text-slate-400">
           Let AI discover and analyze the best Solana tokens for scalping across multiple protocols
         </p>
       </div>
