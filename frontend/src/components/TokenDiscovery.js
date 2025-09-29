@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Brain, Search, Zap, Target } from 'lucide-react';
+import { Brain, Search, Zap, Target, Copy } from 'lucide-react';
 import { toast } from 'sonner';
 import axios from 'axios';
 
