@@ -12,8 +12,10 @@ const API = `${BACKEND_URL}/api`;
 const TokenDiscovery = ({ walletAddress, walletBalance, onTokenSelected }) => {
   const [protocols, setProtocols] = useState([]);
   const [selectedProtocols, setSelectedProtocols] = useState([]);
+  const [discoveredTokens, setDiscoveredTokens] = useState([]);
   const [isDiscovering, setIsDiscovering] = useState(false);
   const [isAutoSelecting, setIsAutoSelecting] = useState(false);
+  const [discoveryStats, setDiscoveryStats] = useState(null);
 
   useEffect(() => {
     fetchAvailableProtocols();
