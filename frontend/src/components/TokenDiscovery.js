@@ -17,6 +17,133 @@ const TokenDiscovery = ({ walletAddress, walletBalance, onTokenSelected }) => {
   const [isAutoSelecting, setIsAutoSelecting] = useState(false);
   const [discoveryStats, setDiscoveryStats] = useState(null);
 
+  // TokenCard component for reuse
+  const TokenCard = ({ token, onSelect, walletAddress }) => (
+    <div className="p-4 rounded-lg border border-slate-600 bg-slate-800/30 hover:border-slate-500 transition-all">
+      <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center space-x-2">
+          <div className="w-8 h-8 bg-gradient-to-r from-blue-500 to-purple-500 rounded-lg flex items-center justify-center">
+            <span className="text-white font-bold text-xs">
+              {token.symbol?.substring(0, 2) || 'TK'}
+            </span>
+          </div>
+          <div className="flex-1">
+            <div className="flex items-center space-x-2">
+              <div className="text-white font-medium text-sm">{token.symbol}</div>
+              <button
+                onClick={() => copyToClipboard(token.mint, `${token.symbol} Contract Address`)}
+                className="p-1 rounded hover:bg-slate-700 transition-colors group"
+                title="Copy Contract Address"
+                data-testid={`copy-ca-${token.symbol}`}
+              >
+                <Copy className="w-3 h-3 text-slate-400 group-hover:text-white" />
+              </button>
+            </div>
+            <div className="flex items-center space-x-2 text-xs">
+              <span className="text-slate-400">{token.protocol}</span>
+              {token.is_new && <Badge className="bg-green-500/20 text-green-400 text-xs px-1 py-0">NEW</Badge>}
+            </div>
+          </div>
+        </div>
+        
+        <Badge className={`text-xs font-medium border ${getScoreBadgeColor(token.ai_score || 50)}`}>
+          {Math.round(token.ai_score || 50)}
+        </Badge>
+      </div>
+
+      <div className="space-y-2">
+        <div className="flex items-center justify-between text-xs">
+          <span className="text-slate-400">AI Score</span>
+          <span className={`font-medium ${getScoreColor(token.ai_score || 50)}`}>
+            {Math.round(token.ai_score || 50)}/100
+          </span>
+        </div>
+        
+        <div className="w-full bg-slate-700 rounded-full h-1">
+          <div
+            className={`h-1 rounded-full transition-all duration-500 ${
+              (token.ai_score || 50) >= 80 ? 'bg-green-400' :
+              (token.ai_score || 50) >= 60 ? 'bg-yellow-400' : 
+              (token.ai_score || 50) >= 40 ? 'bg-orange-400' : 'bg-red-400'
+            }`}
+            style={{ width: `${token.ai_score || 50}%` }}
+          ></div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2 mt-3 text-xs">
+        <div>
+          <div className="text-slate-400">Market Cap</div>
+          <div className="text-white font-medium">
+            {token.market_cap ? formatNumber(token.market_cap) : 'N/A'}
+          </div>
+        </div>
+        <div>
+          <div className="text-slate-400">
+            {token.is_new ? 'Launch Time' : 'Volume 24h'}
+          </div>
+          <div className="text-white font-medium">
+            {token.is_new ? formatTimeAgo(token.creation_time) : (token.volume_24h ? formatNumber(token.volume_24h) : 'N/A')}
+          </div>
+        </div>
+      </div>
+
+      {/* Contract Address */}
+      <div className="mt-3">
+        <div className="text-slate-400 text-xs mb-1">Contract Address</div>
+        <div className="flex items-center space-x-2 p-2 bg-slate-900/50 rounded border">
+          <code className="text-white text-xs font-mono flex-1 truncate">
+            {token.mint}
+          </code>
+          <button
+            onClick={() => copyToClipboard(token.mint, `${token.symbol} Contract Address`)}
+            className="p-1 rounded hover:bg-slate-700 transition-colors group"
+            title="Copy Contract Address"
+          >
+            <Copy className="w-3 h-3 text-slate-400 group-hover:text-green-400" />
+          </button>
+        </div>
+      </div>
+
+      <div className="mt-3 pt-3 border-t border-slate-700">
+        <div className="flex items-center justify-between text-xs mb-2">
+          <span className="text-slate-400">Recommendation:</span>
+          <span className={`font-medium ${
+            token.ai_recommendation === 'buy' ? 'text-green-400' :
+            token.ai_recommendation === 'sell' ? 'text-red-400' : 'text-yellow-400'
+          }`}>
+            {token.ai_recommendation?.toUpperCase() || 'HOLD'}
+          </span>
+        </div>
+        
+        {token.is_new && token.price_change_24h && (
+          <div className="flex items-center justify-between text-xs mb-2">
+            <span className="text-slate-400">Price Change:</span>
+            <span className={`font-medium ${token.price_change_24h > 0 ? 'text-green-400' : 'text-red-400'}`}>
+              {token.price_change_24h > 0 ? '+' : ''}{token.price_change_24h.toFixed(1)}%
+            </span>
+          </div>
+        )}
+        
+        <Button
+          onClick={() => onSelect(token)}
+          disabled={!walletAddress}
+          size="sm"
+          className={`w-full text-xs ${
+            (token.ai_score || 50) >= 70
+              ? 'bg-green-600 hover:bg-green-700 btn-glow-green'
+              : (token.ai_score || 50) >= 40
+              ? 'bg-blue-600 hover:bg-blue-700 btn-glow-blue'
+              : 'bg-slate-600 hover:bg-slate-700'
+          }`}
+          data-testid={`select-token-${token.symbol}`}
+        >
+          {!walletAddress ? 'Connect Wallet' : token.is_new ? 'Early Entry' : 'Start Scalping'}
+        </Button>
+      </div>
+    </div>
+  );
+
   useEffect(() => {
     fetchAvailableProtocols();
   }, []);
