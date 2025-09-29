@@ -27,6 +27,30 @@ EMERGENT_LLM_KEY = os.environ.get('EMERGENT_LLM_KEY')
 SOLANA_RPC_URL = "https://api.mainnet-beta.solana.com"
 JUPITER_API_URL = "https://quote-api.jup.ag/v6"
 
+# Protocol configurations for token discovery
+SOLANA_PROTOCOLS = {
+    "pump": {
+        "name": "Pump",
+        "api_endpoint": "https://frontend-api.pump.fun/coins",
+        "color": "green"
+    },
+    "moonshot": {
+        "name": "Moonshot", 
+        "api_endpoint": "https://api.moonshot.cc/tokens/v1/all",
+        "color": "purple"
+    },
+    "jupiter": {
+        "name": "Jupiter Studio",
+        "api_endpoint": "https://tokens.jup.ag/tokens",
+        "color": "orange"
+    },
+    "bonk": {
+        "name": "Bonk Ecosystem",
+        "tokens": ["DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263"],
+        "color": "orange"
+    }
+}
+
 # MongoDB connection
 mongo_url = os.environ['MONGO_URL']
 client_mongo = AsyncIOMotorClient(mongo_url)
