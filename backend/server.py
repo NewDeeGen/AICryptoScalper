@@ -727,6 +727,125 @@ async def get_position_history(wallet_address: str):
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
 
+@api_router.get("/discover/protocols")
+async def get_available_protocols():
+    """Get list of available protocols for token discovery"""
+    return {
+        "success": True,
+        "protocols": [
+            {
+                "id": key,
+                "name": config["name"],
+                "color": config["color"]
+            }
+            for key, config in SOLANA_PROTOCOLS.items()
+        ]
+    }
+
+@api_router.post("/discover/tokens")
+async def discover_tokens(protocols: List[str] = None, limit: int = 20):
+    """Discover and analyze trending tokens from specified protocols"""
+    try:
+        async with TokenDiscoveryService() as discovery:
+            # Discover tokens
+            tokens = await discovery.discover_trending_tokens(protocols, limit)
+            
+            if not tokens:
+                return {
+                    "success": True,
+                    "tokens": [],
+                    "message": "No tokens found on selected protocols"
+                }
+            
+            # AI analyze tokens
+            analyzed_tokens = await discovery.ai_analyze_tokens(tokens)
+            
+            return {
+                "success": True,
+                "tokens": analyzed_tokens,
+                "count": len(analyzed_tokens),
+                "protocols_searched": protocols or list(SOLANA_PROTOCOLS.keys())
+            }
+            
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+@api_router.post("/discover/auto-select")
+async def auto_select_best_token(wallet_address: str, amount: float = 0.1, min_score: int = 70):
+    """Automatically find and select the best token for scalping"""
+    try:
+        async with TokenDiscoveryService() as discovery:
+            # Discover and analyze tokens
+            tokens = await discovery.discover_trending_tokens(limit=50)
+            analyzed_tokens = await discovery.ai_analyze_tokens(tokens)
+            
+            # Filter by minimum AI score
+            high_potential_tokens = [
+                token for token in analyzed_tokens 
+                if token.get('ai_score', 0) >= min_score and token.get('scalping_potential') == 'high'
+            ]
+            
+            if not high_potential_tokens:
+                return {
+                    "success": False,
+                    "message": f"No tokens found with AI score >= {min_score}",
+                    "analyzed_count": len(analyzed_tokens)
+                }
+            
+            # Select the best token
+            best_token = high_potential_tokens[0]
+            
+            # Automatically start scalping with the best token
+            coin_selection = CoinSelection(
+                wallet_address=wallet_address,
+                input_mint="So11111111111111111111111111111111111111112",  # SOL
+                output_mint=best_token['mint'],
+                token_symbol=best_token['symbol'],
+                amount=amount
+            )
+            
+            # Save coin selection
+            await db.coin_selections.insert_one(coin_selection.dict())
+            
+            # Get quote and create position
+            amount_lamports = int(amount * 1_000_000_000)
+            
+            async with JupiterClient() as jupiter:
+                quote = await jupiter.get_quote(
+                    coin_selection.input_mint,
+                    coin_selection.output_mint,
+                    amount_lamports
+                )
+                
+                entry_price = float(quote.get("outAmount", 0)) / amount_lamports
+                
+                position = ScalpingPosition(
+                    wallet_address=wallet_address,
+                    coin_selection_id=coin_selection.id,
+                    input_mint=coin_selection.input_mint,
+                    output_mint=coin_selection.output_mint,
+                    token_symbol=coin_selection.token_symbol,
+                    entry_price=entry_price,
+                    current_price=entry_price,
+                    amount=amount
+                )
+                
+                await db.scalping_positions.insert_one(position.dict())
+                
+            return {
+                "success": True,
+                "message": f"Auto-selected and started scalping {best_token['symbol']}",
+                "selected_token": best_token,
+                "position_id": position.id,
+                "ai_score": best_token.get('ai_score'),
+                "scalping_potential": best_token.get('scalping_potential'),
+                "analyzed_tokens_count": len(analyzed_tokens),
+                "high_potential_count": len(high_potential_tokens)
+            }
+            
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
 @api_router.post("/ai/analyze/{token_symbol}")
 async def get_ai_analysis(token_symbol: str, current_price: float = 0.0):
     """Get AI analysis for a token"""
