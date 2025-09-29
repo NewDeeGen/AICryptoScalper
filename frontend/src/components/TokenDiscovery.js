@@ -99,6 +99,47 @@ const TokenDiscovery = ({ walletAddress, walletBalance, onTokenSelected }) => {
     }
   };
 
+  const selectToken = async (token) => {
+    if (!walletAddress) {
+      toast.error('Please connect your wallet first');
+      return;
+    }
+
+    try {
+      const tokenData = {
+        symbol: token.symbol,
+        mint: token.mint,
+        name: token.name || token.symbol,
+        amount: 0.1
+      };
+
+      await onTokenSelected(tokenData);
+      toast.success(`Started AI scalping for ${token.symbol}!`);
+    } catch (error) {
+      toast.error('Failed to start scalping: ' + (error.message || 'Unknown error'));
+    }
+  };
+
+  const getScoreColor = (score) => {
+    if (score >= 80) return 'text-green-400';
+    if (score >= 60) return 'text-yellow-400';
+    if (score >= 40) return 'text-orange-400';
+    return 'text-red-400';
+  };
+
+  const getScoreBadgeColor = (score) => {
+    if (score >= 80) return 'bg-green-500/20 text-green-400 border-green-500/30';
+    if (score >= 60) return 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30';
+    if (score >= 40) return 'bg-orange-500/20 text-orange-400 border-orange-500/30';
+    return 'bg-red-500/20 text-red-400 border-red-500/30';
+  };
+
+  const formatNumber = (num) => {
+    if (num >= 1000000) return `$${(num / 1000000).toFixed(1)}M`;
+    if (num >= 1000) return `$${(num / 1000).toFixed(1)}K`;
+    return `$${num.toFixed(0)}`;
+  };
+
   const toggleProtocol = (protocolId) => {
     setSelectedProtocols(prev => 
       prev.includes(protocolId)
