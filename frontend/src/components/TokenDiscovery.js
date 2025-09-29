@@ -99,6 +99,22 @@ const TokenDiscovery = ({ walletAddress, walletBalance, onTokenSelected }) => {
     }
   };
 
+  const copyToClipboard = async (text, label) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success(`${label} copied to clipboard!`);
+    } catch (error) {
+      // Fallback for older browsers
+      const textArea = document.createElement('textarea');
+      textArea.value = text;
+      document.body.appendChild(textArea);
+      textArea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textArea);
+      toast.success(`${label} copied to clipboard!`);
+    }
+  };
+
   const selectToken = async (token) => {
     if (!walletAddress) {
       toast.error('Please connect your wallet first');
