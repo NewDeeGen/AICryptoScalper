@@ -293,8 +293,18 @@ const TokenDiscovery = ({ walletAddress, walletBalance, onTokenSelected }) => {
                           {token.symbol?.substring(0, 2) || 'TK'}
                         </span>
                       </div>
-                      <div>
-                        <div className="text-white font-medium text-sm">{token.symbol}</div>
+                      <div className="flex-1">
+                        <div className="flex items-center space-x-2">
+                          <div className="text-white font-medium text-sm">{token.symbol}</div>
+                          <button
+                            onClick={() => copyToClipboard(token.mint, `${token.symbol} Contract Address`)}
+                            className="p-1 rounded hover:bg-slate-700 transition-colors group"
+                            title="Copy Contract Address"
+                            data-testid={`copy-ca-${token.symbol}`}
+                          >
+                            <Copy className="w-3 h-3 text-slate-400 group-hover:text-white" />
+                          </button>
+                        </div>
                         <div className="text-slate-400 text-xs">{token.protocol}</div>
                       </div>
                     </div>
