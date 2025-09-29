@@ -137,9 +137,9 @@ const TokenDiscovery = ({ walletAddress, walletBalance, onTokenSelected }) => {
 
   const getRecommendationIcon = (recommendation) => {
     switch (recommendation?.toLowerCase()) {
-      case 'buy': return <TrendingUp className=\"w-4 h-4 text-green-400\" />;
-      case 'sell': return <TrendingDown className=\"w-4 h-4 text-red-400\" />;
-      default: return <AlertCircle className=\"w-4 h-4 text-yellow-400\" />;
+      case 'buy': return <TrendingUp className="w-4 h-4 text-green-400" />;
+      case 'sell': return <TrendingDown className="w-4 h-4 text-red-400" />;
+      default: return <AlertCircle className="w-4 h-4 text-yellow-400" />;
     }
   };
 
