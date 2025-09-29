@@ -152,4 +152,239 @@ const TokenDiscovery = ({ walletAddress, walletBalance, onTokenSelected }) => {
   return (
     <div className=\"space-y-6\">
       <div className=\"text-center\">
-        <h2 className=\"text-2xl font-bold text-white mb-2\">AI Token Discovery</h2>\n        <p className=\"text-slate-400\">\n          Let AI discover and analyze the best Solana tokens for scalping across multiple protocols\n        </p>\n      </div>\n\n      {/* Protocol Selection & Discovery Controls */}\n      <Card className=\"glass border-slate-700\">\n        <CardHeader>\n          <CardTitle className=\"text-white flex items-center\">\n            <Search className=\"w-5 h-5 mr-2\" />\n            Token Discovery\n          </CardTitle>\n          <CardDescription className=\"text-slate-400\">\n            Select protocols to search for trending tokens\n          </CardDescription>\n        </CardHeader>\n        <CardContent className=\"space-y-4\">\n          {/* Protocol Grid */}\n          <div className=\"grid grid-cols-2 md:grid-cols-4 gap-3\">\n            {protocols.map((protocol) => (\n              <button\n                key={protocol.id}\n                onClick={() => {\n                  setSelectedProtocols(prev => \n                    prev.includes(protocol.id)\n                      ? prev.filter(p => p !== protocol.id)\n                      : [...prev, protocol.id]\n                  );\n                }}\n                className={`p-3 rounded-lg border transition-all ${\n                  selectedProtocols.includes(protocol.id)\n                    ? 'border-blue-500 bg-blue-500/20 text-blue-400'\n                    : 'border-slate-600 bg-slate-800/50 text-slate-400 hover:border-slate-500'\n                }`}\n              >\n                <div className=\"text-sm font-medium\">{protocol.name}</div>\n              </button>\n            ))}\n          </div>\n\n          {/* Discovery Actions */}\n          <div className=\"flex space-x-4\">\n            <Button\n              onClick={discoverTokens}\n              disabled={isDiscovering || selectedProtocols.length === 0}\n              className=\"flex-1 bg-gradient-to-r from-blue-600 to-purple-600 text-white hover:from-blue-700 hover:to-purple-700 btn-glow font-medium\"\n            >\n              {isDiscovering ? (\n                <span className=\"flex items-center\">\n                  <div className=\"animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2\"></div>\n                  Discovering & Analyzing...\n                </span>\n              ) : (\n                <span className=\"flex items-center\">\n                  <Search className=\"w-4 h-4 mr-2\" />\n                  Discover Tokens\n                </span>\n              )}\n            </Button>\n\n            <Button\n              onClick={autoSelectBestToken}\n              disabled={isAutoSelecting || !walletAddress}\n              className=\"flex-1 bg-gradient-to-r from-green-600 to-emerald-600 text-white hover:from-green-700 hover:to-emerald-700 btn-glow-green font-medium\"\n            >\n              {isAutoSelecting ? (\n                <span className=\"flex items-center\">\n                  <div className=\"animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2\"></div>\n                  Auto-Selecting...\n                </span>\n              ) : (\n                <span className=\"flex items-center\">\n                  <Zap className=\"w-4 h-4 mr-2\" />\n                  Auto-Select Best\n                </span>\n              )}\n            </Button>\n          </div>\n\n          {discoveryStats && (\n            <div className=\"p-3 bg-slate-800/50 rounded-lg\">\n              <div className=\"flex justify-between items-center text-sm\">\n                <span className=\"text-slate-400\">Last Discovery:</span>\n                <span className=\"text-white\">\n                  {discoveryStats.total} tokens from {discoveryStats.protocols.length} protocols\n                </span>\n              </div>\n            </div>\n          )}\n        </CardContent>\n      </Card>\n\n      {/* Discovered Tokens */}\n      {discoveredTokens.length > 0 && (\n        <div className=\"space-y-4\">\n          <h3 className=\"text-lg font-semibold text-white\">AI-Analyzed Tokens</h3>\n          \n          <div className=\"grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4\">\n            {discoveredTokens.map((token, index) => (\n              <Card key={`${token.mint}-${index}`} className=\"position-card border-slate-700 hover:border-slate-600 transition-all\">\n                <CardHeader className=\"pb-3\">\n                  <div className=\"flex items-center justify-between\">\n                    <div className=\"flex items-center space-x-2\">\n                      <div className=\"w-8 h-8 bg-gradient-to-r from-blue-500 to-purple-500 rounded-lg flex items-center justify-center\">\n                        <span className=\"text-white font-bold text-xs\">\n                          {token.symbol?.substring(0, 2) || 'TK'}\n                        </span>\n                      </div>\n                      <div>\n                        <div className=\"text-white font-medium text-sm\">{token.symbol}</div>\n                        <div className=\"text-slate-400 text-xs\">{token.protocol}</div>\n                      </div>\n                    </div>\n                    \n                    <Badge className={`text-xs font-medium border ${getScoreBadgeColor(token.ai_score || 0)}`}>\n                      {Math.round(token.ai_score || 0)}\n                    </Badge>\n                  </div>\n                </CardHeader>\n                \n                <CardContent className=\"space-y-3\">\n                  {/* AI Analysis */}\n                  <div className=\"space-y-2\">\n                    <div className=\"flex items-center justify-between text-xs\">\n                      <span className=\"text-slate-400\">AI Score</span>\n                      <span className={`font-medium ${getScoreColor(token.ai_score || 0)}`}>\n                        {Math.round(token.ai_score || 0)}/100\n                      </span>\n                    </div>\n                    <Progress \n                      value={token.ai_score || 0} \n                      className=\"h-1\"\n                    />\n                  </div>\n\n                  {/* Market Data */}\n                  <div className=\"grid grid-cols-2 gap-2 text-xs\">\n                    <div>\n                      <div className=\"text-slate-400\">Market Cap</div>\n                      <div className=\"text-white font-medium\">\n                        {token.market_cap ? formatNumber(token.market_cap) : 'N/A'}\n                      </div>\n                    </div>\n                    <div>\n                      <div className=\"text-slate-400\">24h Volume</div>\n                      <div className=\"text-white font-medium\">\n                        {token.volume_24h ? formatNumber(token.volume_24h) : 'N/A'}\n                      </div>\n                    </div>\n                  </div>\n\n                  {/* Recommendation & Potential */}\n                  <div className=\"flex items-center justify-between\">\n                    <div className=\"flex items-center space-x-1\">\n                      {getRecommendationIcon(token.ai_recommendation)}\n                      <span className=\"text-xs text-slate-400\">\n                        {token.ai_recommendation?.toUpperCase()}\n                      </span>\n                    </div>\n                    \n                    <Badge className={`text-xs font-medium border ${getPotentialColor(token.scalping_potential)}`}>\n                      {token.scalping_potential} potential\n                    </Badge>\n                  </div>\n\n                  {/* AI Analysis Text */}\n                  {token.ai_analysis && (\n                    <div className=\"p-2 bg-slate-800/50 rounded text-xs text-slate-300\">\n                      {token.ai_analysis.substring(0, 100)}...\n                    </div>\n                  )}\n\n                  {/* Select Button */}\n                  <Button\n                    onClick={() => selectToken(token)}\n                    disabled={!walletAddress || token.ai_score < 40}\n                    size=\"sm\"\n                    className={`w-full text-xs ${\n                      token.ai_score >= 70\n                        ? 'bg-green-600 hover:bg-green-700 btn-glow-green'\n                        : token.ai_score >= 40\n                        ? 'bg-blue-600 hover:bg-blue-700 btn-glow-blue'\n                        : 'bg-slate-600 hover:bg-slate-700 cursor-not-allowed'\n                    }`}\n                  >\n                    {!walletAddress ? 'Connect Wallet' : 'Start Scalping'}\n                  </Button>\n                </CardContent>\n              </Card>\n            ))}\n          </div>\n        </div>\n      )}\n\n      {/* Info Section */}\n      <Card className=\"glass border-slate-700\">\n        <CardContent className=\"p-6\">\n          <div className=\"grid grid-cols-1 md:grid-cols-3 gap-6\">\n            <div className=\"text-center\">\n              <div className=\"w-12 h-12 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full flex items-center justify-center mx-auto mb-3\">\n                <Brain className=\"w-6 h-6 text-white\" />\n              </div>\n              <h3 className=\"text-white font-medium mb-2\">AI-Powered Discovery</h3>\n              <p className=\"text-slate-400 text-sm\">\n                Advanced algorithms scan multiple Solana protocols to find trending tokens\n              </p>\n            </div>\n            \n            <div className=\"text-center\">\n              <div className=\"w-12 h-12 bg-gradient-to-r from-blue-500 to-cyan-500 rounded-full flex items-center justify-center mx-auto mb-3\">\n                <Target className=\"w-6 h-6 text-white\" />\n              </div>\n              <h3 className=\"text-white font-medium mb-2\">Smart Analysis</h3>\n              <p className=\"text-slate-400 text-sm\">\n                Each token gets a comprehensive AI analysis with scalping potential scoring\n              </p>\n            </div>\n            \n            <div className=\"text-center\">\n              <div className=\"w-12 h-12 bg-gradient-to-r from-green-500 to-emerald-500 rounded-full flex items-center justify-center mx-auto mb-3\">\n                <Zap className=\"w-6 h-6 text-white\" />\n              </div>\n              <h3 className=\"text-white font-medium mb-2\">Auto-Selection</h3>\n              <p className=\"text-slate-400 text-sm\">\n                One-click auto-selection of the highest-scoring token for immediate scalping\n              </p>\n            </div>\n          </div>\n        </CardContent>\n      </Card>\n    </div>\n  );\n};\n\nexport default TokenDiscovery;
+        <h2 className=\"text-2xl font-bold text-white mb-2\">AI Token Discovery</h2>
+        <p className=\"text-slate-400\">
+          Let AI discover and analyze the best Solana tokens for scalping across multiple protocols
+        </p>
+      </div>
+
+      {/* Protocol Selection & Discovery Controls */}
+      <Card className=\"glass border-slate-700\">
+        <CardHeader>
+          <CardTitle className=\"text-white flex items-center\">
+            <Search className=\"w-5 h-5 mr-2\" />
+            Token Discovery
+          </CardTitle>
+          <CardDescription className=\"text-slate-400\">
+            Select protocols to search for trending tokens
+          </CardDescription>
+        </CardHeader>
+        <CardContent className=\"space-y-4\">
+          {/* Protocol Grid */}
+          <div className=\"grid grid-cols-2 md:grid-cols-4 gap-3\">
+            {protocols.map((protocol) => (
+              <button
+                key={protocol.id}
+                onClick={() => {
+                  setSelectedProtocols(prev => 
+                    prev.includes(protocol.id)
+                      ? prev.filter(p => p !== protocol.id)
+                      : [...prev, protocol.id]
+                  );
+                }}
+                className={`p-3 rounded-lg border transition-all ${
+                  selectedProtocols.includes(protocol.id)
+                    ? 'border-blue-500 bg-blue-500/20 text-blue-400'
+                    : 'border-slate-600 bg-slate-800/50 text-slate-400 hover:border-slate-500'
+                }`}
+              >
+                <div className=\"text-sm font-medium\">{protocol.name}</div>
+              </button>
+            ))}
+          </div>
+
+          {/* Discovery Actions */}
+          <div className=\"flex space-x-4\">
+            <Button
+              onClick={discoverTokens}
+              disabled={isDiscovering || selectedProtocols.length === 0}
+              className=\"flex-1 bg-gradient-to-r from-blue-600 to-purple-600 text-white hover:from-blue-700 hover:to-purple-700 btn-glow font-medium\"
+            >
+              {isDiscovering ? (
+                <span className=\"flex items-center\">
+                  <div className=\"animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2\"></div>
+                  Discovering & Analyzing...
+                </span>
+              ) : (
+                <span className=\"flex items-center\">
+                  <Search className=\"w-4 h-4 mr-2\" />
+                  Discover Tokens
+                </span>
+              )}
+            </Button>
+
+            <Button
+              onClick={autoSelectBestToken}
+              disabled={isAutoSelecting || !walletAddress}
+              className=\"flex-1 bg-gradient-to-r from-green-600 to-emerald-600 text-white hover:from-green-700 hover:to-emerald-700 btn-glow-green font-medium\"
+            >
+              {isAutoSelecting ? (
+                <span className=\"flex items-center\">
+                  <div className=\"animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2\"></div>
+                  Auto-Selecting...
+                </span>
+              ) : (
+                <span className=\"flex items-center\">
+                  <Zap className=\"w-4 h-4 mr-2\" />
+                  Auto-Select Best
+                </span>
+              )}
+            </Button>
+          </div>
+
+          {discoveryStats && (
+            <div className=\"p-3 bg-slate-800/50 rounded-lg\">
+              <div className=\"flex justify-between items-center text-sm\">
+                <span className=\"text-slate-400\">Last Discovery:</span>
+                <span className=\"text-white\">
+                  {discoveryStats.total} tokens from {discoveryStats.protocols.length} protocols
+                </span>
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Discovered Tokens */}
+      {discoveredTokens.length > 0 && (
+        <div className=\"space-y-4\">
+          <h3 className=\"text-lg font-semibold text-white\">AI-Analyzed Tokens</h3>
+          
+          <div className=\"grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4\">
+            {discoveredTokens.map((token, index) => (
+              <Card key={`${token.mint}-${index}`} className=\"position-card border-slate-700 hover:border-slate-600 transition-all\">
+                <CardHeader className=\"pb-3\">
+                  <div className=\"flex items-center justify-between\">
+                    <div className=\"flex items-center space-x-2\">
+                      <div className=\"w-8 h-8 bg-gradient-to-r from-blue-500 to-purple-500 rounded-lg flex items-center justify-center\">
+                        <span className=\"text-white font-bold text-xs\">
+                          {token.symbol?.substring(0, 2) || 'TK'}
+                        </span>
+                      </div>
+                      <div>
+                        <div className=\"text-white font-medium text-sm\">{token.symbol}</div>
+                        <div className=\"text-slate-400 text-xs\">{token.protocol}</div>
+                      </div>
+                    </div>
+                    
+                    <Badge className={`text-xs font-medium border ${getScoreBadgeColor(token.ai_score || 0)}`}>
+                      {Math.round(token.ai_score || 0)}
+                    </Badge>
+                  </div>
+                </CardHeader>
+                
+                <CardContent className=\"space-y-3\">
+                  {/* AI Analysis */}
+                  <div className=\"space-y-2\">
+                    <div className=\"flex items-center justify-between text-xs\">
+                      <span className=\"text-slate-400\">AI Score</span>
+                      <span className={`font-medium ${getScoreColor(token.ai_score || 0)}`}>
+                        {Math.round(token.ai_score || 0)}/100
+                      </span>
+                    </div>
+                    <Progress 
+                      value={token.ai_score || 0} 
+                      className=\"h-1\"
+                    />
+                  </div>
+
+                  {/* Market Data */}
+                  <div className=\"grid grid-cols-2 gap-2 text-xs\">
+                    <div>
+                      <div className=\"text-slate-400\">Market Cap</div>
+                      <div className=\"text-white font-medium\">
+                        {token.market_cap ? formatNumber(token.market_cap) : 'N/A'}
+                      </div>
+                    </div>
+                    <div>
+                      <div className=\"text-slate-400\">24h Volume</div>
+                      <div className=\"text-white font-medium\">
+                        {token.volume_24h ? formatNumber(token.volume_24h) : 'N/A'}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Recommendation & Potential */}
+                  <div className=\"flex items-center justify-between\">
+                    <div className=\"flex items-center space-x-1\">
+                      {getRecommendationIcon(token.ai_recommendation)}
+                      <span className=\"text-xs text-slate-400\">
+                        {token.ai_recommendation?.toUpperCase()}
+                      </span>
+                    </div>
+                    
+                    <Badge className={`text-xs font-medium border ${getPotentialColor(token.scalping_potential)}`}>
+                      {token.scalping_potential} potential
+                    </Badge>
+                  </div>
+
+                  {/* AI Analysis Text */}
+                  {token.ai_analysis && (
+                    <div className=\"p-2 bg-slate-800/50 rounded text-xs text-slate-300\">
+                      {token.ai_analysis.substring(0, 100)}...
+                    </div>
+                  )}
+
+                  {/* Select Button */}
+                  <Button
+                    onClick={() => selectToken(token)}
+                    disabled={!walletAddress || token.ai_score < 40}
+                    size=\"sm\"
+                    className={`w-full text-xs ${
+                      token.ai_score >= 70
+                        ? 'bg-green-600 hover:bg-green-700 btn-glow-green'
+                        : token.ai_score >= 40
+                        ? 'bg-blue-600 hover:bg-blue-700 btn-glow-blue'
+                        : 'bg-slate-600 hover:bg-slate-700 cursor-not-allowed'
+                    }`}
+                  >
+                    {!walletAddress ? 'Connect Wallet' : 'Start Scalping'}
+                  </Button>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Info Section */}
+      <Card className=\"glass border-slate-700\">
+        <CardContent className=\"p-6\">
+          <div className=\"grid grid-cols-1 md:grid-cols-3 gap-6\">
+            <div className=\"text-center\">
+              <div className=\"w-12 h-12 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full flex items-center justify-center mx-auto mb-3\">
+                <Brain className=\"w-6 h-6 text-white\" />
+              </div>
+              <h3 className=\"text-white font-medium mb-2\">AI-Powered Discovery</h3>
+              <p className=\"text-slate-400 text-sm\">
+                Advanced algorithms scan multiple Solana protocols to find trending tokens
+              </p>
+            </div>
+            
+            <div className=\"text-center\">
+              <div className=\"w-12 h-12 bg-gradient-to-r from-blue-500 to-cyan-500 rounded-full flex items-center justify-center mx-auto mb-3\">
+                <Target className=\"w-6 h-6 text-white\" />
+              </div>
+              <h3 className=\"text-white font-medium mb-2\">Smart Analysis</h3>
+              <p className=\"text-slate-400 text-sm\">
+                Each token gets a comprehensive AI analysis with scalping potential scoring
+              </p>
+            </div>
+            
+            <div className=\"text-center\">
+              <div className=\"w-12 h-12 bg-gradient-to-r from-green-500 to-emerald-500 rounded-full flex items-center justify-center mx-auto mb-3\">
+                <Zap className=\"w-6 h-6 text-white\" />
+              </div>
+              <h3 className=\"text-white font-medium mb-2\">Auto-Selection</h3>
+              <p className=\"text-slate-400 text-sm\">
+                One-click auto-selection of the highest-scoring token for immediate scalping
+              </p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+};
+
+export default TokenDiscovery;
