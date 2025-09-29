@@ -56,7 +56,7 @@ function App() {
     balance: 0
   });
   
-  const [activeTab, setActiveTab] = useState('trading');
+  const [activeTab, setActiveTab] = useState('discovery');
   const [activePositions, setActivePositions] = useState([]);
   const [positionHistory, setPositionHistory] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
