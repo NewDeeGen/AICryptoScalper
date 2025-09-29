@@ -12,6 +12,7 @@ import CoinSelector from './components/CoinSelector';
 import TradingDashboard from './components/TradingDashboard';
 import PositionHistory from './components/PositionHistory';
 import AIAnalysis from './components/AIAnalysis';
+import TokenDiscovery from './components/TokenDiscovery';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
