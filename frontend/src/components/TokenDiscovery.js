@@ -349,6 +349,23 @@ const TokenDiscovery = ({ walletAddress, walletBalance, onTokenSelected }) => {
                     </div>
                   </div>
 
+                  {/* Contract Address */}
+                  <div className="mt-3">
+                    <div className="text-slate-400 text-xs mb-1">Contract Address</div>
+                    <div className="flex items-center space-x-2 p-2 bg-slate-900/50 rounded border">
+                      <code className="text-white text-xs font-mono flex-1 truncate">
+                        {token.mint}
+                      </code>
+                      <button
+                        onClick={() => copyToClipboard(token.mint, `${token.symbol} Contract Address`)}
+                        className="p-1 rounded hover:bg-slate-700 transition-colors group"
+                        title="Copy Contract Address"
+                      >
+                        <Copy className="w-3 h-3 text-slate-400 group-hover:text-green-400" />
+                      </button>
+                    </div>
+                  </div>
+
                   <div className="mt-3 pt-3 border-t border-slate-700">
                     <div className="text-xs text-slate-400 mb-2">
                       Recommendation: 
