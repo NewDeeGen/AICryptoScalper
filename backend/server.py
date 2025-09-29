@@ -278,8 +278,51 @@ class TokenDiscoveryService:
         return discovered_tokens[:limit]
     
     def get_sample_tokens(self) -> List[Dict[str, Any]]:
-        """Return sample tokens for demonstration"""
-        return [
+        """Return sample tokens for demonstration with creation timestamps"""
+        from datetime import datetime, timedelta
+        import random
+        
+        now = datetime.now(timezone.utc)
+        
+        # New coins (last 30 minutes)
+        new_tokens = [
+            {
+                "symbol": "MOON",
+                "mint": "Mo0nKjTasdQWKy8VwBzEvyj7BPSnhd3QA2rY7BwQm9eE",
+                "name": "MoonShot Token",
+                "protocol": "pump",
+                "market_cap": 50000,
+                "volume_24h": 25000,
+                "price_change_24h": 250.5,
+                "creation_time": (now - timedelta(minutes=15)).isoformat(),
+                "is_new": True
+            },
+            {
+                "symbol": "FLASH",
+                "mint": "FLASHkjTasdQWKy8VwBzEvyj7BPSnhd3QA2rY7BwQm9eE",
+                "name": "Flash Token",
+                "protocol": "moonshot",
+                "market_cap": 120000,
+                "volume_24h": 80000,
+                "price_change_24h": 180.2,
+                "creation_time": (now - timedelta(minutes=25)).isoformat(),
+                "is_new": True
+            },
+            {
+                "symbol": "NOVA",
+                "mint": "NOVAkjTasdQWKy8VwBzEvyj7BPSnhd3QA2rY7BwQm9eE",
+                "name": "Nova Coin",
+                "protocol": "pump",
+                "market_cap": 30000,
+                "volume_24h": 15000,
+                "price_change_24h": 450.8,
+                "creation_time": (now - timedelta(minutes=8)).isoformat(),
+                "is_new": True
+            }
+        ]
+        
+        # Established coins (up to 1 month)
+        established_tokens = [
             {
                 "symbol": "BONK",
                 "mint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
@@ -287,7 +330,9 @@ class TokenDiscoveryService:
                 "protocol": "bonk",
                 "market_cap": 2500000,
                 "volume_24h": 150000,
-                "price_change_24h": 12.5
+                "price_change_24h": 12.5,
+                "creation_time": (now - timedelta(days=20)).isoformat(),
+                "is_new": False
             },
             {
                 "symbol": "RAY",
@@ -296,7 +341,9 @@ class TokenDiscoveryService:
                 "protocol": "jupiter",
                 "market_cap": 15000000,
                 "volume_24h": 500000,
-                "price_change_24h": -3.2
+                "price_change_24h": -3.2,
+                "creation_time": (now - timedelta(days=12)).isoformat(),
+                "is_new": False
             },
             {
                 "symbol": "ORCA",
@@ -305,7 +352,9 @@ class TokenDiscoveryService:
                 "protocol": "jupiter",
                 "market_cap": 8000000,
                 "volume_24h": 250000,
-                "price_change_24h": 7.8
+                "price_change_24h": 7.8,
+                "creation_time": (now - timedelta(days=8)).isoformat(),
+                "is_new": False
             },
             {
                 "symbol": "SAMO",
@@ -314,9 +363,13 @@ class TokenDiscoveryService:
                 "protocol": "pump",
                 "market_cap": 1200000,
                 "volume_24h": 80000,
-                "price_change_24h": 15.3
+                "price_change_24h": 15.3,
+                "creation_time": (now - timedelta(days=25)).isoformat(),
+                "is_new": False
             }
         ]
+        
+        return new_tokens + established_tokens
     
     async def fetch_protocol_tokens(self, protocol: str) -> List[Dict[str, Any]]:
         """Fetch tokens from specific protocol"""
