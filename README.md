@@ -1,0 +1,2 @@
+# AICryptoScalper
+Scalping AI test
