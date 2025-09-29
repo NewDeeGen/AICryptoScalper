@@ -253,6 +253,7 @@ function App() {
             {/* Navigation Tabs */}
             <div className="flex space-x-1 mb-8 bg-slate-800/50 p-1 rounded-lg backdrop-blur-sm">
               {[
+                { id: 'discovery', label: 'AI Discovery', icon: '🔍' },
                 { id: 'trading', label: 'Trading Dashboard', icon: '📊' },
                 { id: 'selector', label: 'Coin Selector', icon: '🪙' },
                 { id: 'history', label: 'Position History', icon: '📈' },
