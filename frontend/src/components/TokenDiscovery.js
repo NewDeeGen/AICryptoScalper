@@ -240,9 +240,137 @@ const TokenDiscovery = ({ walletAddress, walletBalance, onTokenSelected }) => {
                 ) : null;
               })}
             </div>
+            {discoveryStats && (
+              <div className="mt-3 pt-3 border-t border-slate-600">
+                <div className="text-sm text-green-400">
+                  Last Discovery: {discoveryStats.total} tokens found
+                </div>
+              </div>
+            )}
           </div>
         </CardContent>
       </Card>
+
+      {/* Discovered Tokens Results */}
+      {discoveredTokens.length > 0 && (
+        <Card className="glass border-slate-700">
+          <CardHeader>
+            <CardTitle className="text-white flex items-center">
+              <Brain className="w-5 h-5 mr-2" />
+              Discovered Tokens ({discoveredTokens.length})
+            </CardTitle>
+            <CardDescription className="text-slate-400">
+              AI-analyzed tokens ready for scalping
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {discoveredTokens.map((token, index) => (
+                <div
+                  key={`${token.mint || index}-${token.symbol}`}
+                  className="p-4 rounded-lg border border-slate-600 bg-slate-800/30 hover:border-slate-500 transition-all"
+                >
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center space-x-2">
+                      <div className="w-8 h-8 bg-gradient-to-r from-blue-500 to-purple-500 rounded-lg flex items-center justify-center">
+                        <span className="text-white font-bold text-xs">
+                          {token.symbol?.substring(0, 2) || 'TK'}
+                        </span>
+                      </div>
+                      <div>
+                        <div className="text-white font-medium text-sm">{token.symbol}</div>
+                        <div className="text-slate-400 text-xs">{token.protocol}</div>
+                      </div>
+                    </div>
+                    
+                    <Badge className={`text-xs font-medium border ${getScoreBadgeColor(token.ai_score || 50)}`}>
+                      {Math.round(token.ai_score || 50)}
+                    </Badge>
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-slate-400">AI Score</span>
+                      <span className={`font-medium ${getScoreColor(token.ai_score || 50)}`}>
+                        {Math.round(token.ai_score || 50)}/100
+                      </span>
+                    </div>
+                    
+                    <div className="w-full bg-slate-700 rounded-full h-1">
+                      <div
+                        className={`h-1 rounded-full transition-all duration-500 ${
+                          (token.ai_score || 50) >= 80 ? 'bg-green-400' :
+                          (token.ai_score || 50) >= 60 ? 'bg-yellow-400' : 
+                          (token.ai_score || 50) >= 40 ? 'bg-orange-400' : 'bg-red-400'
+                        }`}
+                        style={{ width: `${token.ai_score || 50}%` }}
+                      ></div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 mt-3 text-xs">
+                    <div>
+                      <div className="text-slate-400">Market Cap</div>
+                      <div className="text-white font-medium">
+                        {token.market_cap ? formatNumber(token.market_cap) : 'N/A'}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-slate-400">Volume</div>
+                      <div className="text-white font-medium">
+                        {token.volume_24h ? formatNumber(token.volume_24h) : 'N/A'}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mt-3 pt-3 border-t border-slate-700">
+                    <div className="text-xs text-slate-400 mb-2">
+                      Recommendation: 
+                      <span className={`ml-1 font-medium ${
+                        token.ai_recommendation === 'buy' ? 'text-green-400' :
+                        token.ai_recommendation === 'sell' ? 'text-red-400' : 'text-yellow-400'
+                      }`}>
+                        {token.ai_recommendation?.toUpperCase() || 'HOLD'}
+                      </span>
+                    </div>
+                    
+                    <Button
+                      onClick={() => selectToken(token)}
+                      disabled={!walletAddress}
+                      size="sm"
+                      className={`w-full text-xs ${
+                        (token.ai_score || 50) >= 70
+                          ? 'bg-green-600 hover:bg-green-700 btn-glow-green'
+                          : (token.ai_score || 50) >= 40
+                          ? 'bg-blue-600 hover:bg-blue-700 btn-glow-blue'
+                          : 'bg-slate-600 hover:bg-slate-700'
+                      }`}
+                      data-testid={`select-token-${token.symbol}`}
+                    >
+                      {!walletAddress ? 'Connect Wallet' : 'Start Scalping'}
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Show message when discovery is complete but no tokens found */}
+      {discoveredTokens.length === 0 && discoveryStats && (
+        <Card className="glass border-slate-700 border-yellow-500/30">
+          <CardContent className="p-6 text-center">
+            <div className="w-16 h-16 bg-yellow-500/20 rounded-full flex items-center justify-center mx-auto mb-4">
+              <span className="text-yellow-400 text-2xl">🔍</span>
+            </div>
+            <h3 className="text-white font-medium mb-2">No Tokens Found</h3>
+            <p className="text-slate-400 text-sm">
+              Try selecting different protocols or check back later for new trending tokens.
+            </p>
+          </CardContent>
+        </Card>
+      )}
 
       {/* How It Works Section */}
       <Card className="glass border-slate-700">
