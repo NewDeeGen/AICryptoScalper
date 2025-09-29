@@ -42,14 +42,27 @@ const TokenDiscovery = ({ walletAddress, walletBalance, onTokenSelected }) => {
 
     setIsDiscovering(true);
     try {
-      toast.success('Token discovery started! This may take a few moments...');
-      // Simulate discovery process
-      setTimeout(() => {
-        setIsDiscovering(false);
-        toast.success('Token discovery completed! Check the Trading Dashboard for results.');
-      }, 3000);
+      const response = await axios.post(`${API}/discover/tokens`, {
+        protocols: selectedProtocols,
+        limit: 20
+      });
+
+      if (response.data.success) {
+        setDiscoveredTokens(response.data.tokens);
+        setDiscoveryStats({
+          total: response.data.count,
+          protocols: response.data.protocols_searched
+        });
+        toast.success(`Found ${response.data.count} tokens with AI analysis!`);
+      } else {
+        toast.error('No tokens found on selected protocols');
+        setDiscoveredTokens([]);
+      }
     } catch (error) {
-      toast.error('Failed to discover tokens');
+      console.error('Discovery error:', error);
+      toast.error('Failed to discover tokens: ' + (error.response?.data?.detail || error.message));
+      setDiscoveredTokens([]);
+    } finally {
       setIsDiscovering(false);
     }
   };
