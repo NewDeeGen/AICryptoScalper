@@ -238,6 +238,216 @@ class AIAnalysisService:
                 confidence=0.0
             )
 
+class TokenDiscoveryService:
+    def __init__(self):
+        self.ai_service = AIAnalysisService()
+        self.session = None
+    
+    async def __aenter__(self):
+        self.session = aiohttp.ClientSession()
+        return self
+    
+    async def __aexit__(self, exc_type, exc_val, exc_tb):
+        if self.session:
+            await self.session.close()
+    
+    async def discover_trending_tokens(self, protocols: List[str] = None, limit: int = 20) -> List[Dict[str, Any]]:
+        """Discover trending tokens across specified protocols"""
+        if not protocols:
+            protocols = list(SOLANA_PROTOCOLS.keys())
+        
+        discovered_tokens = []
+        
+        for protocol in protocols:
+            if protocol not in SOLANA_PROTOCOLS:
+                continue
+                
+            try:
+                tokens = await self.fetch_protocol_tokens(protocol)
+                discovered_tokens.extend(tokens[:5])  # Top 5 from each protocol
+            except Exception as e:
+                logging.error(f"Error fetching tokens from {protocol}: {e}")
+                
+        # Sort by market cap or volume if available
+        discovered_tokens.sort(key=lambda x: x.get('market_cap', 0), reverse=True)
+        
+        return discovered_tokens[:limit]
+    
+    async def fetch_protocol_tokens(self, protocol: str) -> List[Dict[str, Any]]:
+        """Fetch tokens from specific protocol"""
+        protocol_config = SOLANA_PROTOCOLS.get(protocol)
+        if not protocol_config:
+            return []
+            
+        if protocol == "bonk":
+            # Return predefined Bonk ecosystem tokens
+            return [{
+                "symbol": "BONK",
+                "mint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+                "name": "Bonk",
+                "protocol": "bonk",
+                "market_cap": 1000000,  # Placeholder
+                "volume_24h": 50000     # Placeholder
+            }]
+        
+        try:
+            async with self.session.get(protocol_config["api_endpoint"], timeout=10) as response:
+                if response.status == 200:
+                    data = await response.json()
+                    return self.parse_protocol_response(protocol, data)
+                else:
+                    logging.warning(f"Failed to fetch from {protocol}: {response.status}")
+                    return []
+        except Exception as e:
+            logging.error(f"Error fetching {protocol} tokens: {e}")
+            return []
+    
+    def parse_protocol_response(self, protocol: str, data: Any) -> List[Dict[str, Any]]:
+        """Parse API response based on protocol format"""
+        tokens = []
+        
+        try:
+            if protocol == "pump":
+                # Pump.fun format
+                for item in data.get('data', [])[:10]:
+                    tokens.append({
+                        "symbol": item.get('symbol', 'UNKNOWN'),
+                        "mint": item.get('mint', ''),
+                        "name": item.get('name', ''),
+                        "protocol": "pump",
+                        "market_cap": item.get('market_cap', 0),
+                        "volume_24h": item.get('volume_24h', 0),
+                        "price_change_24h": item.get('price_change_percentage_24h', 0)
+                    })
+            
+            elif protocol == "moonshot":
+                # Moonshot format
+                for item in data.get('tokens', [])[:10]:
+                    tokens.append({
+                        "symbol": item.get('symbol', 'UNKNOWN'),
+                        "mint": item.get('address', ''),
+                        "name": item.get('name', ''),
+                        "protocol": "moonshot", 
+                        "market_cap": item.get('marketCap', 0),
+                        "volume_24h": item.get('volume24h', 0),
+                        "price_change_24h": item.get('priceChange24h', 0)
+                    })
+                    
+            elif protocol == "jupiter":
+                # Jupiter tokens format
+                for item in data[:10]:
+                    if item.get('verified', False):  # Only verified tokens
+                        tokens.append({
+                            "symbol": item.get('symbol', 'UNKNOWN'),
+                            "mint": item.get('address', ''),
+                            "name": item.get('name', ''),
+                            "protocol": "jupiter",
+                            "market_cap": 0,  # Jupiter doesn't provide market cap
+                            "volume_24h": 0,
+                            "verified": True
+                        })
+        
+        except Exception as e:
+            logging.error(f"Error parsing {protocol} response: {e}")
+            
+        return tokens
+    
+    async def ai_analyze_tokens(self, tokens: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        """AI analysis of discovered tokens"""
+        analyzed_tokens = []
+        
+        for token in tokens:
+            try:
+                # Get basic token info
+                token_symbol = token.get('symbol', 'UNKNOWN')
+                market_cap = token.get('market_cap', 0)
+                volume_24h = token.get('volume_24h', 0)
+                price_change_24h = token.get('price_change_24h', 0)
+                
+                # AI analysis prompt
+                analysis_prompt = f"""
+                Analyze this Solana token for scalping potential:
+                
+                Token: {token_symbol}
+                Protocol: {token.get('protocol', 'unknown')}
+                Market Cap: ${market_cap:,}
+                24h Volume: ${volume_24h:,}
+                24h Price Change: {price_change_24h:.2f}%
+                
+                Rate this token (1-100) for scalping potential and provide reasoning.
+                Consider liquidity, volatility, and risk factors.
+                """
+                
+                ai_analysis = await self.ai_service.analyze_token(
+                    token_symbol, 
+                    0.0,  # Current price will be fetched later
+                    []    # Price history
+                )
+                
+                # Enhanced token data with AI analysis
+                analyzed_token = {
+                    **token,
+                    "ai_score": ai_analysis.confidence,
+                    "ai_recommendation": ai_analysis.recommendation,
+                    "ai_analysis": ai_analysis.analysis,
+                    "scalping_potential": self.calculate_scalping_score(token, ai_analysis.confidence)
+                }
+                
+                analyzed_tokens.append(analyzed_token)
+                
+            except Exception as e:
+                logging.error(f"Error analyzing token {token_symbol}: {e}")
+                # Add token without AI analysis
+                analyzed_tokens.append({
+                    **token,
+                    "ai_score": 0,
+                    "ai_recommendation": "hold",
+                    "ai_analysis": "Analysis unavailable",
+                    "scalping_potential": "low"
+                })
+        
+        # Sort by AI score
+        analyzed_tokens.sort(key=lambda x: x.get('ai_score', 0), reverse=True)
+        
+        return analyzed_tokens
+    
+    def calculate_scalping_score(self, token: Dict[str, Any], ai_confidence: float) -> str:
+        """Calculate overall scalping potential"""
+        score = 0
+        
+        # Volume factor
+        volume = token.get('volume_24h', 0)
+        if volume > 100000:
+            score += 30
+        elif volume > 10000:
+            score += 20
+        elif volume > 1000:
+            score += 10
+            
+        # Market cap factor
+        market_cap = token.get('market_cap', 0)
+        if 1000000 < market_cap < 50000000:  # Sweet spot for scalping
+            score += 25
+        elif market_cap > 0:
+            score += 10
+            
+        # Price volatility
+        price_change = abs(token.get('price_change_24h', 0))
+        if price_change > 10:
+            score += 20
+        elif price_change > 5:
+            score += 15
+            
+        # AI confidence
+        score += ai_confidence * 0.25
+        
+        if score > 70:
+            return "high"
+        elif score > 40:
+            return "medium"
+        else:
+            return "low"
+
 # Price Monitoring Service
 class PriceMonitoringService:
     def __init__(self):
