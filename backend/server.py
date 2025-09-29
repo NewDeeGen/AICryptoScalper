@@ -788,9 +788,12 @@ async def get_available_protocols():
     }
 
 @api_router.post("/discover/tokens")
-async def discover_tokens(protocols: List[str] = None, limit: int = 20):
+async def discover_tokens(request: Dict[str, Any]):
     """Discover and analyze trending tokens from specified protocols"""
     try:
+        protocols = request.get("protocols")
+        limit = request.get("limit", 20)
+        
         async with TokenDiscoveryService() as discovery:
             # Discover tokens
             tokens = await discovery.discover_trending_tokens(protocols, limit)
@@ -799,6 +802,7 @@ async def discover_tokens(protocols: List[str] = None, limit: int = 20):
                 return {
                     "success": True,
                     "tokens": [],
+                    "count": 0,
                     "message": "No tokens found on selected protocols"
                 }
             
@@ -813,6 +817,7 @@ async def discover_tokens(protocols: List[str] = None, limit: int = 20):
             }
             
     except Exception as e:
+        logging.error(f"Error in discover_tokens: {e}")
         raise HTTPException(status_code=400, detail=str(e))
 
 @api_router.post("/discover/auto-select")
