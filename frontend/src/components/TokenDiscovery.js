@@ -285,135 +285,76 @@ const TokenDiscovery = ({ walletAddress, walletBalance, onTokenSelected }) => {
 
       {/* Discovered Tokens Results */}
       {discoveredTokens.length > 0 && (
-        <Card className="glass border-slate-700">
-          <CardHeader>
-            <CardTitle className="text-white flex items-center">
-              <Brain className="w-5 h-5 mr-2" />
-              Discovered Tokens ({discoveredTokens.length})
-            </CardTitle>
-            <CardDescription className="text-slate-400">
-              AI-analyzed tokens ready for scalping
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {discoveredTokens.map((token, index) => (
-                <div
-                  key={`${token.mint || index}-${token.symbol}`}
-                  className="p-4 rounded-lg border border-slate-600 bg-slate-800/30 hover:border-slate-500 transition-all"
-                >
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="flex items-center space-x-2">
-                      <div className="w-8 h-8 bg-gradient-to-r from-blue-500 to-purple-500 rounded-lg flex items-center justify-center">
-                        <span className="text-white font-bold text-xs">
-                          {token.symbol?.substring(0, 2) || 'TK'}
-                        </span>
-                      </div>
-                      <div className="flex-1">
-                        <div className="flex items-center space-x-2">
-                          <div className="text-white font-medium text-sm">{token.symbol}</div>
-                          <button
-                            onClick={() => copyToClipboard(token.mint, `${token.symbol} Contract Address`)}
-                            className="p-1 rounded hover:bg-slate-700 transition-colors group"
-                            title="Copy Contract Address"
-                            data-testid={`copy-ca-${token.symbol}`}
-                          >
-                            <Copy className="w-3 h-3 text-slate-400 group-hover:text-white" />
-                          </button>
-                        </div>
-                        <div className="text-slate-400 text-xs">{token.protocol}</div>
-                      </div>
-                    </div>
-                    
-                    <Badge className={`text-xs font-medium border ${getScoreBadgeColor(token.ai_score || 50)}`}>
-                      {Math.round(token.ai_score || 50)}
-                    </Badge>
-                  </div>
+        <div className="space-y-6">
+          <div className="text-center">
+            <h3 className="text-lg font-semibold text-white">Discovered Tokens ({discoveredTokens.length})</h3>
+            <p className="text-slate-400 text-sm">AI-analyzed tokens categorized by launch timing</p>
+          </div>
 
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-slate-400">AI Score</span>
-                      <span className={`font-medium ${getScoreColor(token.ai_score || 50)}`}>
-                        {Math.round(token.ai_score || 50)}/100
-                      </span>
-                    </div>
-                    
-                    <div className="w-full bg-slate-700 rounded-full h-1">
-                      <div
-                        className={`h-1 rounded-full transition-all duration-500 ${
-                          (token.ai_score || 50) >= 80 ? 'bg-green-400' :
-                          (token.ai_score || 50) >= 60 ? 'bg-yellow-400' : 
-                          (token.ai_score || 50) >= 40 ? 'bg-orange-400' : 'bg-red-400'
-                        }`}
-                        style={{ width: `${token.ai_score || 50}%` }}
-                      ></div>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2 mt-3 text-xs">
-                    <div>
-                      <div className="text-slate-400">Market Cap</div>
-                      <div className="text-white font-medium">
-                        {token.market_cap ? formatNumber(token.market_cap) : 'N/A'}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* New Coins Section */}
+            <Card className="glass border-slate-700 border-green-500/30">
+              <CardHeader>
+                <CardTitle className="text-white flex items-center">
+                  <div className="w-3 h-3 bg-green-400 rounded-full mr-2 animate-pulse"></div>
+                  New Coins (Last 30 min)
+                </CardTitle>
+                <CardDescription className="text-slate-400">
+                  Fresh launches with high volatility potential
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  {discoveredTokens
+                    .filter(token => token.is_new)
+                    .map((token, index) => (
+                      <TokenCard key={`new-${token.mint || index}-${token.symbol}`} token={token} onSelect={selectToken} walletAddress={walletAddress} />
+                    ))
+                  }
+                  {discoveredTokens.filter(token => token.is_new).length === 0 && (
+                    <div className="text-center py-8">
+                      <div className="w-12 h-12 bg-slate-700 rounded-full flex items-center justify-center mx-auto mb-3">
+                        <span className="text-slate-400">🕐</span>
                       </div>
+                      <p className="text-slate-400 text-sm">No new coins in the last 30 minutes</p>
                     </div>
-                    <div>
-                      <div className="text-slate-400">Volume</div>
-                      <div className="text-white font-medium">
-                        {token.volume_24h ? formatNumber(token.volume_24h) : 'N/A'}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Contract Address */}
-                  <div className="mt-3">
-                    <div className="text-slate-400 text-xs mb-1">Contract Address</div>
-                    <div className="flex items-center space-x-2 p-2 bg-slate-900/50 rounded border">
-                      <code className="text-white text-xs font-mono flex-1 truncate">
-                        {token.mint}
-                      </code>
-                      <button
-                        onClick={() => copyToClipboard(token.mint, `${token.symbol} Contract Address`)}
-                        className="p-1 rounded hover:bg-slate-700 transition-colors group"
-                        title="Copy Contract Address"
-                      >
-                        <Copy className="w-3 h-3 text-slate-400 group-hover:text-green-400" />
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="mt-3 pt-3 border-t border-slate-700">
-                    <div className="text-xs text-slate-400 mb-2">
-                      Recommendation: 
-                      <span className={`ml-1 font-medium ${
-                        token.ai_recommendation === 'buy' ? 'text-green-400' :
-                        token.ai_recommendation === 'sell' ? 'text-red-400' : 'text-yellow-400'
-                      }`}>
-                        {token.ai_recommendation?.toUpperCase() || 'HOLD'}
-                      </span>
-                    </div>
-                    
-                    <Button
-                      onClick={() => selectToken(token)}
-                      disabled={!walletAddress}
-                      size="sm"
-                      className={`w-full text-xs ${
-                        (token.ai_score || 50) >= 70
-                          ? 'bg-green-600 hover:bg-green-700 btn-glow-green'
-                          : (token.ai_score || 50) >= 40
-                          ? 'bg-blue-600 hover:bg-blue-700 btn-glow-blue'
-                          : 'bg-slate-600 hover:bg-slate-700'
-                      }`}
-                      data-testid={`select-token-${token.symbol}`}
-                    >
-                      {!walletAddress ? 'Connect Wallet' : 'Start Scalping'}
-                    </Button>
-                  </div>
+                  )}
                 </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
+              </CardContent>
+            </Card>
+
+            {/* Established Coins Section */}
+            <Card className="glass border-slate-700 border-blue-500/30">
+              <CardHeader>
+                <CardTitle className="text-white flex items-center">
+                  <div className="w-3 h-3 bg-blue-400 rounded-full mr-2"></div>
+                  Established Coins (Up to 1 month)
+                </CardTitle>
+                <CardDescription className="text-slate-400">
+                  Proven tokens with trading history
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  {discoveredTokens
+                    .filter(token => !token.is_new)
+                    .map((token, index) => (
+                      <TokenCard key={`established-${token.mint || index}-${token.symbol}`} token={token} onSelect={selectToken} walletAddress={walletAddress} />
+                    ))
+                  }
+                  {discoveredTokens.filter(token => !token.is_new).length === 0 && (
+                    <div className="text-center py-8">
+                      <div className="w-12 h-12 bg-slate-700 rounded-full flex items-center justify-center mx-auto mb-3">
+                        <span className="text-slate-400">📈</span>
+                      </div>
+                      <p className="text-slate-400 text-sm">No established coins found</p>
+                    </div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
       )}
 
       {/* Show message when discovery is complete but no tokens found */}
