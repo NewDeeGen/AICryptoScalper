@@ -277,6 +277,14 @@ function App() {
             
             {/* Tab Content */}
             <div className="space-y-6">
+              {activeTab === 'discovery' && (
+                <TokenDiscovery
+                  walletAddress={wallet.publicKey}
+                  walletBalance={wallet.balance}
+                  onTokenSelected={selectCoinForScalping}
+                />
+              )}
+              
               {activeTab === 'trading' && (
                 <TradingDashboard
                   activePositions={activePositions}
